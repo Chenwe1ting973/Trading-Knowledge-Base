@@ -1,0 +1,512 @@
+//@version=5
+indicator("缠中说禅108课·分型笔中枢与三类买卖点系统", shorttitle="缠论中枢买卖点", overlay=true, max_lines_count=500, max_boxes_count=150, max_labels_count=300, max_bars_back=2000)
+
+// ==================== 参数设置 ====================
+lookbackBars = input.int(350, "缠论计算回溯K线数", minval=80, maxval=1200, group="1. 缠论形态学")
+strictPen    = input.bool(true, "严格笔/老笔 (顶底间≥1根独立合并K线)", group="1. 缠论形态学")
+showStrokes  = input.bool(true, "显示缠论笔与未完成延伸虚线", group="1. 缠论形态学")
+showFractals = input.bool(false, "显示全部顶底分型标记", group="1. 缠论形态学")
+
+showZS       = input.bool(true, "显示走势中枢 [ZD, ZG] 阴影框", group="2. 走势中枢与买卖点")
+showBSP      = input.bool(true, "标注 CALL / PUT（1/2/3 类买卖点）", group="2. 走势中枢与买卖点")
+sigTextMode  = input.string("CALL/PUT + 买卖点", "信号文字样式", options=["CALL/PUT + 买卖点", "仅 CALL / PUT"], group="2. 走势中枢与买卖点")
+panAsCallPut = input.bool(false, "单中枢盘整背驰也标轻仓 CALL/PUT (默认仅标止盈，防逆势摸顶)", group="2. 走势中枢与买卖点")
+
+showDash     = input.bool(true, "显示右下角缠论实时结构看板", group="3. 看板设置")
+
+// ==================== MACD 动力学基础 ====================
+[macdLine, signalLine, histLine] = ta.macd(close, 12, 26, 9)
+max_bars_back(high, 2000)
+max_bars_back(low, 2000)
+max_bars_back(close, 2000)
+max_bars_back(histLine, 2000)
+
+// ==================== 全局绘图对象缓存 ====================
+var line[]  cLines  = array.new_line()
+var box[]   cBoxes  = array.new_box()
+var label[] cLabels = array.new_label()
+var table   cDash   = table.new(position.bottom_right, 2, 7, border_width=1, border_color=color.new(#475569, 40))
+
+// 辅助函数：计算某一段 [startArrIdx, endArrIdx] 的 MACD 柱面积与峰值
+f_macd_power(float[] hArr, int sIdx, int eIdx, int dir) =>
+    float area = 0.0
+    float peak = 0.0
+    int a = math.max(0, sIdx)
+    int b = math.min(array.size(hArr) - 1, eIdx)
+    if b >= a
+        for kk = a to b
+            float hv = array.get(hArr, kk)
+            if dir == 1 and hv > 0
+                area += hv
+                if hv > peak
+                    peak := hv
+            else if dir == -1 and hv < 0
+                float ahv = math.abs(hv)
+                area += ahv
+                if ahv > peak
+                    peak := ahv
+    [area, peak]
+
+f_sig_txt(bool isCall, string bspTag, string mode) =>
+    mode == "仅 CALL / PUT" ? (isCall ? "CALL" : "PUT") : ((isCall ? "CALL · " : "PUT · ") + bspTag)
+
+// ==================== 主计算（仅在最后一根K线重绘） ====================
+if barstate.islast and bar_index >= 10
+    // 清理上一轮对象
+    while array.size(cLines) > 0
+        line.delete(array.pop(cLines))
+    while array.size(cBoxes) > 0
+        box.delete(array.pop(cBoxes))
+    while array.size(cLabels) > 0
+        label.delete(array.pop(cLabels))
+
+    int N = math.min(bar_index + 1, lookbackBars)
+    int startBarAbs = bar_index - N + 1
+
+    // 拷贝原始 K 线至本地数组（按时间正序）
+    float[] rH    = array.new_float()
+    float[] rL    = array.new_float()
+    float[] rC    = array.new_float()
+    float[] rHist = array.new_float()
+    int[]   rBar  = array.new_int()
+
+    for ii = 0 to N - 1
+        int off = N - 1 - ii
+        array.push(rH, high[off])
+        array.push(rL, low[off])
+        array.push(rC, close[off])
+        array.push(rHist, nz(histLine[off], 0.0))
+        array.push(rBar, bar_index - off)
+
+    // 1. K 线包含关系处理（第 62/65 课）
+    float[] mH     = array.new_float()
+    float[] mL     = array.new_float()
+    float[] mC     = array.new_float()
+    int[]   mHiBar = array.new_int()
+    int[]   mLoBar = array.new_int()
+
+    for ii = 0 to N - 1
+        float bh = array.get(rH, ii)
+        float bl = array.get(rL, ii)
+        float bc = array.get(rC, ii)
+        int   bb = array.get(rBar, ii)
+        int   ms = array.size(mH)
+        if ms == 0
+            array.push(mH, bh)
+            array.push(mL, bl)
+            array.push(mC, bc)
+            array.push(mHiBar, bb)
+            array.push(mLoBar, bb)
+        else
+            float pH = array.get(mH, ms - 1)
+            float pL = array.get(mL, ms - 1)
+            bool isInc = (pH >= bh and pL <= bl) or (bh >= pH and bl <= pL)
+            if isInc
+                bool isUp = ms >= 2 ? (pH >= array.get(mH, ms - 2)) : (bh >= pH or bc >= array.get(mC, ms - 1))
+                float nH = isUp ? math.max(pH, bh) : math.min(pH, bh)
+                float nL = isUp ? math.max(pL, bl) : math.min(pL, bl)
+                if bh >= pH
+                    array.set(mHiBar, ms - 1, bb)
+                if bl <= pL
+                    array.set(mLoBar, ms - 1, bb)
+                array.set(mH, ms - 1, nH)
+                array.set(mL, ms - 1, nL)
+                array.set(mC, ms - 1, bc)
+            else
+                array.push(mH, bh)
+                array.push(mL, bl)
+                array.push(mC, bc)
+                array.push(mHiBar, bb)
+                array.push(mLoBar, bb)
+
+    // 2. 顶底分型与强弱分级（第 62/82 课）
+    int[]    fKind  = array.new_int()    // 1=顶分型, -1=底分型
+    int[]    fMIdx  = array.new_int()
+    int[]    fBar   = array.new_int()
+    float[]  fPrice = array.new_float()
+    string[] fStr   = array.new_string()
+
+    int mCount = array.size(mH)
+    if mCount >= 3
+        for mm = 1 to mCount - 2
+            float h1 = array.get(mH, mm - 1)
+            float h2 = array.get(mH, mm)
+            float h3 = array.get(mH, mm + 1)
+            float l1 = array.get(mL, mm - 1)
+            float l2 = array.get(mL, mm)
+            float l3 = array.get(mL, mm + 1)
+            float c3 = array.get(mC, mm + 1)
+            if h2 > h1 and h2 > h3 and l2 > l1 and l2 > l3
+                string st = c3 < l1 ? "强" : (c3 < l2 ? "中" : "弱")
+                int fB = array.get(mHiBar, mm)
+                array.push(fKind, 1)
+                array.push(fMIdx, mm)
+                array.push(fBar, fB)
+                array.push(fPrice, h2)
+                array.push(fStr, st)
+                if showFractals
+                    label lf = label.new(x=fB, y=h2, text="顶", style=label.style_label_down, color=color.new(#dc2626, 70), textcolor=#dc2626, size=size.tiny)
+                    array.push(cLabels, lf)
+            else if l2 < l1 and l2 < l3 and h2 < h1 and h2 < h3
+                string st = c3 > h1 ? "强" : (c3 > h2 ? "中" : "弱")
+                int fB = array.get(mLoBar, mm)
+                array.push(fKind, -1)
+                array.push(fMIdx, mm)
+                array.push(fBar, fB)
+                array.push(fPrice, l2)
+                array.push(fStr, st)
+                if showFractals
+                    label lf = label.new(x=fB, y=l2, text="底", style=label.style_label_up, color=color.new(#059669, 70), textcolor=#059669, size=size.tiny)
+                    array.push(cLabels, lf)
+
+    // 3. 严格笔 / 新笔端点序列划分
+    int minGap = strictPen ? 4 : 3
+    int[]    pKind  = array.new_int()
+    int[]    pMIdx  = array.new_int()
+    int[]    pBar   = array.new_int()
+    float[]  pPrice = array.new_float()
+    string[] pStr   = array.new_string()
+
+    int fCount = array.size(fKind)
+    if fCount >= 1
+        for fi = 0 to fCount - 1
+            int    fk = array.get(fKind, fi)
+            int    fm = array.get(fMIdx, fi)
+            int    fb = array.get(fBar, fi)
+            float  fp = array.get(fPrice, fi)
+            string fs = array.get(fStr, fi)
+            int pSz = array.size(pKind)
+            if pSz == 0
+                array.push(pKind, fk)
+                array.push(pMIdx, fm)
+                array.push(pBar, fb)
+                array.push(pPrice, fp)
+                array.push(pStr, fs)
+            else
+                int   lastK = array.get(pKind, pSz - 1)
+                int   lastM = array.get(pMIdx, pSz - 1)
+                float lastP = array.get(pPrice, pSz - 1)
+                if fk == lastK
+                    bool moreExt = (fk == 1 and fp >= lastP) or (fk == -1 and fp <= lastP)
+                    if moreExt
+                        bool okExt = true
+                        if pSz >= 2
+                            int   pvK = array.get(pKind, pSz - 2)
+                            float pvP = array.get(pPrice, pSz - 2)
+                            okExt := (pvK == -1 and fp > pvP) or (pvK == 1 and fp < pvP)
+                        if okExt
+                            array.set(pMIdx, pSz - 1, fm)
+                            array.set(pBar, pSz - 1, fb)
+                            array.set(pPrice, pSz - 1, fp)
+                            array.set(pStr, pSz - 1, fs)
+                else
+                    bool gapOk = (fm - lastM) >= minGap
+                    bool dirOk = (lastK == -1 and fp > lastP) or (lastK == 1 and fp < lastP)
+                    if gapOk and dirOk
+                        bool noBreak = true
+                        for qm = lastM to fm
+                            if lastK == -1
+                                if array.get(mH, qm) > fp or array.get(mL, qm) < lastP
+                                    noBreak := false
+                            else
+                                if array.get(mL, qm) < fp or array.get(mH, qm) > lastP
+                                    noBreak := false
+                        if noBreak
+                            array.push(pKind, fk)
+                            array.push(pMIdx, fm)
+                            array.push(pBar, fb)
+                            array.push(pPrice, fp)
+                            array.push(pStr, fs)
+
+    // 构建笔数组并绘制
+    int[]   sDir      = array.new_int()    // 1=UP, -1=DN
+    int[]   sStartBar = array.new_int()
+    int[]   sEndBar   = array.new_int()
+    float[] sStartP   = array.new_float()
+    float[] sEndP     = array.new_float()
+    float[] sHigh     = array.new_float()
+    float[] sLow      = array.new_float()
+    float[] sArea     = array.new_float()
+    float[] sPeak     = array.new_float()
+
+    int pCount = array.size(pKind)
+    if pCount >= 2
+        for si = 0 to pCount - 2
+            int   kA = array.get(pKind, si)
+            int   bA = array.get(pBar, si)
+            int   bB = array.get(pBar, si + 1)
+            float pA = array.get(pPrice, si)
+            float pB = array.get(pPrice, si + 1)
+            int   dr = kA == -1 ? 1 : -1
+            float hi = math.max(pA, pB)
+            float lo = math.min(pA, pB)
+            int idxA = bA - startBarAbs
+            int idxB = bB - startBarAbs
+            [ar, pk] = f_macd_power(rHist, idxA, idxB, dr)
+            array.push(sDir, dr)
+            array.push(sStartBar, bA)
+            array.push(sEndBar, bB)
+            array.push(sStartP, pA)
+            array.push(sEndP, pB)
+            array.push(sHigh, hi)
+            array.push(sLow, lo)
+            array.push(sArea, ar)
+            array.push(sPeak, pk)
+            if showStrokes
+                color sCol = dr == 1 ? color.new(#059669, 5) : color.new(#be123c, 5)
+                line ln = line.new(x1=bA, y1=pA, x2=bB, y2=pB, color=sCol, width=2, style=line.style_solid)
+                array.push(cLines, ln)
+
+    // 绘制最新未完成延伸虚线笔（实时跟踪现价高低点）
+    if showStrokes and pCount >= 1
+        int   lastPK = array.get(pKind, pCount - 1)
+        int   lastPB = array.get(pBar, pCount - 1)
+        float lastPP = array.get(pPrice, pCount - 1)
+        int   extStart = math.max(0, lastPB - startBarAbs)
+        if extStart < N - 1
+            int   extBar = lastPB
+            float extP   = lastPP
+            for ei = extStart + 1 to N - 1
+                if lastPK == -1
+                    float vh = array.get(rH, ei)
+                    if vh >= extP
+                        extP   := vh
+                        extBar := array.get(rBar, ei)
+                else
+                    float vl = array.get(rL, ei)
+                    if vl <= extP
+                        extP   := vl
+                        extBar := array.get(rBar, ei)
+            if extBar > lastPB
+                color dCol = lastPK == -1 ? color.new(#059669, 25) : color.new(#be123c, 25)
+                line dLn = line.new(x1=lastPB, y1=lastPP, x2=extBar, y2=extP, color=dCol, width=2, style=line.style_dashed)
+                array.push(cLines, dLn)
+
+    // 4. 笔中枢检测 [ZD, ZG] 与精确离开笔/回踩笔切分（第 17/20 课）
+    int[]   zsStartI = array.new_int()
+    int[]   zsEntry  = array.new_int()
+    int[]   zsLeave  = array.new_int()
+    int[]   zsRetest = array.new_int()
+    int[]   zsSB     = array.new_int()
+    int[]   zsEB     = array.new_int()
+    float[] zsZD     = array.new_float()
+    float[] zsZG     = array.new_float()
+    float[] zsDD     = array.new_float()
+    float[] zsGG     = array.new_float()
+    int[]   zsSCnt   = array.new_int()
+
+    int sCount = array.size(sDir)
+    int zi = 0
+    while zi + 2 < sCount
+        float h1 = array.get(sHigh, zi)
+        float h2 = array.get(sHigh, zi + 1)
+        float h3 = array.get(sHigh, zi + 2)
+        float l1 = array.get(sLow, zi)
+        float l2 = array.get(sLow, zi + 1)
+        float l3 = array.get(sLow, zi + 2)
+        float zg = math.min(h1, math.min(h2, h3))
+        float zd = math.max(l1, math.max(l2, l3))
+        if zg > zd
+            int zj = zi + 3
+            while zj < sCount
+                float sjH = array.get(sHigh, zj)
+                float sjL = array.get(sLow, zj)
+                if sjH >= zd and sjL <= zg
+                    zj += 1
+                else
+                    break
+            // 关键几何修正：zj 为第一笔完全离开 [zd, zg] 的回踩/反抽笔，zj-1 为带出中枢的离开笔
+            int leaveIdx  = zj - 1
+            int retestIdx = zj < sCount ? zj : -1
+            int coreEnd   = (retestIdx >= 0 and (leaveIdx > zi + 2)) ? (leaveIdx - 1) : leaveIdx
+            float coreGG  = array.get(sHigh, zi)
+            float coreDD  = array.get(sLow, zi)
+            for ck = zi to coreEnd
+                coreGG := math.max(coreGG, array.get(sHigh, ck))
+                coreDD := math.min(coreDD, array.get(sLow, ck))
+            int entryIdx = zi > 0 ? zi - 1 : -1
+            int sBar     = array.get(sStartBar, zi)
+            int eBar     = array.get(sEndBar, coreEnd)
+            int cnt      = coreEnd - zi + 1
+            array.push(zsStartI, zi)
+            array.push(zsEntry, entryIdx)
+            array.push(zsLeave, leaveIdx)
+            array.push(zsRetest, retestIdx)
+            array.push(zsSB, sBar)
+            array.push(zsEB, eBar)
+            array.push(zsZD, zd)
+            array.push(zsZG, zg)
+            array.push(zsDD, coreDD)
+            array.push(zsGG, coreGG)
+            array.push(zsSCnt, cnt)
+            if showZS
+                int zNum = array.size(zsZD)
+                string zTag = "Z" + str.tostring(zNum) + " [" + str.tostring(zd, "#.##") + "–" + str.tostring(zg, "#.##") + "]" + (cnt >= 9 ? " 升级" : "")
+                box zb = box.new(left=sBar, top=zg, right=eBar, bottom=zd, border_color=color.new(#2563eb, 15), border_width=1, border_style=line.style_solid, bgcolor=color.new(#2563eb, 86), text=zTag, text_size=size.tiny, text_color=color.new(#1d4ed8, 0), text_halign=text.align_left, text_valign=text.align_top)
+                array.push(cBoxes, zb)
+            zi := retestIdx >= 0 ? retestIdx : zj + 1
+        else
+            zi += 1
+
+    // 5. 走势结构分类 + MACD 背驰 + CALL / PUT（1/2/3 类买卖点）
+    int zCount = array.size(zsZD)
+    string structTxt = "笔延伸(无中枢)"
+    if zCount == 1
+        structTxt := "单中枢盘整"
+    else if zCount >= 2
+        float pZG = array.get(zsZG, zCount - 2)
+        float pZD = array.get(zsZD, zCount - 2)
+        float cZG = array.get(zsZG, zCount - 1)
+        float cZD = array.get(zsZD, zCount - 1)
+        if cZD > pZG
+            structTxt := "上涨趋势(≥2不重叠)"
+        else if cZG < pZD
+            structTxt := "下跌趋势(≥2不重叠)"
+        else
+            structTxt := "中枢扩展震荡"
+
+    string divTxt    = "无明显背驰"
+    string bspTxt    = "无"
+    string zoneTxt   = "无中枢参考"
+    bool   active3B  = false
+    bool   active3S  = false
+
+    if zCount >= 1
+        float aZD = array.get(zsZD, zCount - 1)
+        float aZG = array.get(zsZG, zCount - 1)
+        if close > aZG
+            zoneTxt := "中枢上方 (>ZG " + str.tostring(aZG, "#.##") + ")"
+        else if close < aZD
+            zoneTxt := "中枢下方 (<ZD " + str.tostring(aZD, "#.##") + ")"
+        else
+            zoneTxt := "中枢震荡 [" + str.tostring(aZD, "#.##") + "–" + str.tostring(aZG, "#.##") + "]"
+
+        for zq = 0 to zCount - 1
+            int   zStart = array.get(zsStartI, zq)
+            int   enI    = array.get(zsEntry, zq)
+            int   lvI    = array.get(zsLeave, zq)
+            int   rtI    = array.get(zsRetest, zq)
+            float zdd    = array.get(zsDD, zq)
+            float zgg    = array.get(zsGG, zq)
+            float zzd    = array.get(zsZD, zq)
+            float zzg    = array.get(zsZG, zq)
+            bool  isLastZ = (zq == zCount - 1)
+            bool  isTr    = zq >= 1 ? ((zzd > array.get(zsZG, zq - 1)) or (zzg < array.get(zsZD, zq - 1))) : false
+
+            // 找与离开笔同向的参考比较笔（优先入中枢笔 enI，否则再往前一笔）
+            if lvI >= 0 and lvI < sCount
+                int lvD  = array.get(sDir, lvI)
+                int refI = -1
+                if enI >= 0 and array.get(sDir, enI) == lvD
+                    refI := enI
+                else if zStart >= 2 and array.get(sDir, zStart - 2) == lvD
+                    refI := zStart - 2
+
+                if refI >= 0 and lvI != refI
+                    float refA  = array.get(sArea, refI)
+                    float lvA   = array.get(sArea, lvI)
+                    float refPk = array.get(sPeak, refI)
+                    float lvPk  = array.get(sPeak, lvI)
+                    bool  weaker = (refA > 0 and lvA < refA * 0.90) or (refPk > 0 and lvPk < refPk * 0.90)
+
+                    if lvD == 1 and array.get(sHigh, lvI) > zgg and weaker
+                        if isTr
+                            string t1 = f_sig_txt(false, "1卖", sigTextMode)
+                            if showBSP
+                                label lb = label.new(x=array.get(sEndBar, lvI), y=array.get(sEndP, lvI), text=t1, style=label.style_label_down, color=color.new(#e11d48, 0), textcolor=color.white, size=size.small)
+                                array.push(cLabels, lb)
+                            if isLastZ
+                                divTxt := "趋势顶背驰"
+                                bspTxt := t1
+                            if lvI + 2 < sCount and array.get(sDir, lvI + 2) == 1 and array.get(sHigh, lvI + 2) < array.get(sHigh, lvI)
+                                string t2 = f_sig_txt(false, "2卖", sigTextMode)
+                                if showBSP
+                                    label lb2 = label.new(x=array.get(sEndBar, lvI + 2), y=array.get(sEndP, lvI + 2), text=t2, style=label.style_label_down, color=color.new(#9f1239, 0), textcolor=color.white, size=size.small)
+                                    array.push(cLabels, lb2)
+                                if isLastZ
+                                    bspTxt := bspTxt + " / " + t2
+                        else
+                            string tp = panAsCallPut ? "轻PUT·盘顶" : "止盈·盘顶背"
+                            if showBSP
+                                label lb = label.new(x=array.get(sEndBar, lvI), y=array.get(sEndP, lvI), text=tp, style=label.style_label_down, color=color.new(panAsCallPut ? #e11d48 : #d97706, panAsCallPut ? 15 : 10), textcolor=color.white, size=size.tiny)
+                                array.push(cLabels, lb)
+                            if isLastZ
+                                divTxt := "盘整顶背驰(非1卖)"
+                                bspTxt := tp
+                    else if lvD == -1 and array.get(sLow, lvI) < zdd and weaker
+                        if isTr
+                            string t1 = f_sig_txt(true, "1买", sigTextMode)
+                            if showBSP
+                                label lb = label.new(x=array.get(sEndBar, lvI), y=array.get(sEndP, lvI), text=t1, style=label.style_label_up, color=color.new(#16a34a, 0), textcolor=color.white, size=size.small)
+                                array.push(cLabels, lb)
+                            if isLastZ
+                                divTxt := "趋势底背驰"
+                                bspTxt := t1
+                            if lvI + 2 < sCount and array.get(sDir, lvI + 2) == -1 and array.get(sLow, lvI + 2) > array.get(sLow, lvI)
+                                string t2 = f_sig_txt(true, "2买", sigTextMode)
+                                if showBSP
+                                    label lb2 = label.new(x=array.get(sEndBar, lvI + 2), y=array.get(sEndP, lvI + 2), text=t2, style=label.style_label_up, color=color.new(#15803d, 0), textcolor=color.white, size=size.small)
+                                    array.push(cLabels, lb2)
+                                if isLastZ
+                                    bspTxt := bspTxt + " / " + t2
+                        else
+                            string tp = panAsCallPut ? "轻CALL·盘底" : "止盈·盘底背"
+                            if showBSP
+                                label lb = label.new(x=array.get(sEndBar, lvI), y=array.get(sEndP, lvI), text=tp, style=label.style_label_up, color=color.new(panAsCallPut ? #16a34a : #0284c7, panAsCallPut ? 15 : 10), textcolor=color.white, size=size.tiny)
+                                array.push(cLabels, lb)
+                            if isLastZ
+                                divTxt := "盘整底背驰(非1买)"
+                                bspTxt := tp
+
+            // 三类买卖点判定：离开笔 lvI 冲破 [ZD, ZG]，紧随回踩/反抽笔 rtI 未重回 [ZD, ZG]
+            if rtI >= 0 and rtI < sCount and lvI >= 0
+                int oD = array.get(sDir, lvI)
+                int rD = array.get(sDir, rtI)
+                if oD == 1 and array.get(sHigh, lvI) > zzg and rD == -1 and array.get(sLow, rtI) > zzg
+                    string t3b = f_sig_txt(true, "3买", sigTextMode)
+                    if showBSP
+                        label lb3 = label.new(x=array.get(sEndBar, rtI), y=array.get(sEndP, rtI), text=t3b, style=label.style_label_up, color=color.new(#16a34a, 0), textcolor=color.white, size=size.small)
+                        array.push(cLabels, lb3)
+                    if isLastZ
+                        active3B := close > zzg
+                        bspTxt := (bspTxt == "无" ? "" : bspTxt + " / ") + t3b + " (" + str.tostring(array.get(sLow, rtI), "#.##") + ">ZG)"
+                else if oD == -1 and array.get(sLow, lvI) < zzd and rD == 1 and array.get(sHigh, rtI) < zzd
+                    string t3s = f_sig_txt(false, "3卖", sigTextMode)
+                    if showBSP
+                        label lb3 = label.new(x=array.get(sEndBar, rtI), y=array.get(sEndP, rtI), text=t3s, style=label.style_label_down, color=color.new(#e11d48, 0), textcolor=color.white, size=size.small)
+                        array.push(cLabels, lb3)
+                    if isLastZ
+                        active3S := close < zzd
+                        bspTxt := (bspTxt == "无" ? "" : bspTxt + " / ") + t3s + " (" + str.tostring(array.get(sHigh, rtI), "#.##") + "<ZD)"
+
+    // 6. 右下角缠论实时诊断看板
+    if showDash
+        string lastStrokeStr = sCount >= 1 ? ((array.get(sDir, sCount - 1) == 1 ? "↑ " : "↓ ") + str.tostring(array.get(sStartP, sCount - 1), "#.##") + "→" + str.tostring(array.get(sEndP, sCount - 1), "#.##")) : "暂未成笔"
+        string lastFracStr   = fCount >= 1 ? (array.get(fStr, fCount - 1) + (array.get(fKind, fCount - 1) == 1 ? "顶分型 @" : "底分型 @") + str.tostring(array.get(fPrice, fCount - 1), "#.##")) : "无"
+        string lastZSStr     = zCount >= 1 ? ("[" + str.tostring(array.get(zsZD, zCount - 1), "#.##") + "–" + str.tostring(array.get(zsZG, zCount - 1), "#.##") + "] (" + str.tostring(array.get(zsSCnt, zCount - 1)) + "笔)") : "无"
+        string bspDisplay    = bspTxt == "无" ? divTxt : bspTxt
+
+        color hdrBg = color.new(#4c0519, 8)
+        color rowBg = color.new(#0f172a, 16)
+        color bspCol = active3B ? #4ade80 : (active3S ? #fb7185 : #fbbf24)
+
+        table.cell(cDash, 0, 0, "🔮 缠论108课结构看板", text_color=color.white, bgcolor=hdrBg, text_size=size.small, text_halign=text.align_left)
+        table.cell(cDash, 1, 0, syminfo.ticker + " (" + timeframe.period + ")", text_color=#fda4af, bgcolor=hdrBg, text_size=size.small, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 1, "走势结构", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 1, structTxt + " (" + str.tostring(zCount) + "中枢)", text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 2, "最新确认笔", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 2, lastStrokeStr, text_color=sCount >= 1 and array.get(sDir, sCount - 1) == 1 ? #34d399 : #f87171, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 3, "最新顶底分型", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 3, lastFracStr, text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 4, "当前笔中枢", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 4, lastZSStr, text_color=#60a5fa, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 5, "现价相对中枢", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 5, zoneTxt, text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+        table.cell(cDash, 0, 6, "信号 / 买卖点", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+        table.cell(cDash, 1, 6, bspDisplay, text_color=bspCol, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)

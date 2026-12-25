@@ -1,0 +1,194 @@
+//@version=5
+indicator("黄韦中量价×箱体实战系统 (自动画箱+测幅+AMD/ANT关键位)", shorttitle="量价箱体三书系统", overlay=true, max_boxes_count=100, max_lines_count=100, max_labels_count=100)
+
+// ==================== 参数设置 ====================
+minBoxBars     = input.int(8, "自动成箱最小K线数", minval=3, maxval=60, group="1. 自动箱体与测幅")
+breakTolPct    = input.float(0.3, "箱体突破确认容差 (%)", minval=0.0, maxval=3.0, step=0.1, group="1. 自动箱体与测幅")
+showAutoBoxes  = input.bool(true, "显示自动识别历史与当前股票箱", group="1. 自动箱体与测幅")
+showProjLines  = input.bool(true, "显示当前箱体堆箱/N型目标与C/D防守线", group="1. 自动箱体与测幅")
+
+showMA         = input.bool(true, "显示 10 / 21 / 65 均线系统", group="2. 量价均线与哈兹通道")
+showDeduct     = input.bool(true, "标记 21MA / 65MA 次日扣抵位置", group="2. 量价均线与哈兹通道")
+showHatz       = input.bool(false, "显示哈兹法则 10% 惯性通道 (SH/BL)", group="2. 量价均线与哈兹通道")
+hatzLen        = input.int(12, "哈兹法则周期 N", minval=5, maxval=120, group="2. 量价均线与哈兹通道")
+
+showCustomSym  = input.bool(true, "自动叠加 AMD / ANT 专属三书诊断战区", group="3. 专属标的战区与看板")
+showDash       = input.bool(true, "显示右上角三书实时诊断看板", group="3. 专属标的战区与看板")
+
+// ==================== 1. 均线、扣抵、八级量比与哈兹法则 ====================
+ma10 = ta.sma(close, 10)
+ma21 = ta.sma(close, 21)
+ma65 = ta.sma(close, 65)
+mv5  = ta.sma(volume, 5)
+mv21 = ta.sma(volume, 21)
+
+plot(showMA ? ma10 : na, "MA10 (短线控盘)", color=color.new(#2563eb, 0), linewidth=1)
+plot(showMA ? ma21 : na, "MA21 (月线防守)", color=color.new(#ea580c, 0), linewidth=2)
+plot(showMA ? ma65 : na, "MA65 (季线多空)", color=color.new(#7e22ce, 0), linewidth=2)
+
+hatzHH = ta.highest(high, hatzLen)
+hatzLL = ta.lowest(low, hatzLen)
+hatzSH = hatzHH * 0.90
+hatzBL = hatzLL * 1.10
+plot(showHatz ? hatzSH : na, "哈兹卖出参考 SH (HH×0.9)", color=color.new(#dc2626, 25), style=plot.style_circles)
+plot(showHatz ? hatzBL : na, "哈兹买进参考 BL (LL×1.1)", color=color.new(#059669, 25), style=plot.style_circles)
+
+volRatio = nz(volume[1]) > 0 ? volume / volume[1] : 1.0
+volLevel = volRatio > 2.0 ? "量暴增 (>2.0x)" : volRatio > 1.6 ? "量急增·攻击量 (1.6-2.0x)" : volRatio > 1.3 ? "量增 (1.3-1.6x)" : volRatio > 1.0 ? "量微增 (1.0-1.3x)" : volRatio > 0.7 ? "量微缩 (0.7-1.0x)" : volRatio > 0.5 ? "量缩 (0.5-0.7x)" : volRatio > 0.25 ? "量急缩 (0.25-0.5x)" : "量窒息 (<=0.25x)"
+
+// ==================== 2. 自动动态股票箱切分与绘制 ====================
+var int   bStartIdx    = 0
+var float bTop         = high
+var float bBot         = low
+var float prevBoxTop   = na
+var float prevBoxBot   = na
+var int   prevBreakDir = 0
+var float lastUpBot    = na
+var box   liveBox      = na
+
+if bar_index == 0
+    bStartIdx := 0
+    bTop      := high
+    bBot      := low
+else
+    spanBars = bar_index - bStartIdx
+    tol      = breakTolPct / 100.0
+    upBreak  = spanBars >= minBoxBars and close > bTop * (1.0 + tol)
+    dnBreak  = spanBars >= minBoxBars and close < bBot * (1.0 - tol)
+    if upBreak or dnBreak
+        if showAutoBoxes
+            bCol = upBreak ? color.new(#059669, 86) : color.new(#dc2626, 88)
+            sCol = upBreak ? color.new(#059669, 15) : color.new(#dc2626, 20)
+            tag  = (upBreak ? "突破多箱 " : "跌破压箱 ") + str.tostring(bBot, "#.##") + "–" + str.tostring(bTop, "#.##")
+            box.new(left=bStartIdx, top=bTop, right=bar_index - 1, bottom=bBot, border_color=sCol, border_width=1, border_style=line.style_dashed, bgcolor=bCol, text=tag, text_size=size.tiny, text_color=sCol, text_halign=text.align_right, text_valign=text.align_top)
+        prevBoxTop   := bTop
+        prevBoxBot   := bBot
+        prevBreakDir := upBreak ? 1 : -1
+        if upBreak
+            lastUpBot := bBot
+        bStartIdx := bar_index
+        bTop      := high
+        bBot      := low
+        if not na(liveBox)
+            box.delete(liveBox)
+            liveBox := na
+    else
+        bTop := math.max(bTop, high)
+        bBot := math.min(bBot, low)
+        if showAutoBoxes
+            actTxt = "现箱 [" + str.tostring(bBot, "#.##") + " – " + str.tostring(bTop, "#.##") + "] H=" + str.tostring(bTop - bBot, "#.##")
+            if na(liveBox)
+                liveBox := box.new(left=bStartIdx, top=bTop, right=bar_index + 3, bottom=bBot, border_color=color.new(#0d9488, 0), border_width=2, border_style=line.style_solid, bgcolor=color.new(#0d9488, 88), text=actTxt, text_size=size.small, text_color=color.new(#0d9488, 0), text_halign=text.align_right, text_valign=text.align_top)
+            else
+                box.set_left(liveBox, bStartIdx)
+                box.set_right(liveBox, bar_index + 3)
+                box.set_top(liveBox, bTop)
+                box.set_bottom(liveBox, bBot)
+                box.set_text(liveBox, actTxt)
+
+// ==================== 3. K线信号：带量破20箱顶 & 高档隔笔不日出收黑 ====================
+roll20H_prev = ta.highest(high[1], 20)
+break20Sig   = bar_index > 22 and close > roll20H_prev and close[1] <= roll20H_prev and volume > nz(mv5, 0)
+noSunBlack   = bar_index > 22 and close[1] > open[1] and high[1] >= ta.highest(high, 20) * 0.995 and high <= high[1] and close < open
+
+plotshape(break20Sig, "带量破20周期箱顶", shape.triangleup, location.belowbar, color.new(#059669, 0), size=size.tiny, text="破箱")
+plotshape(noSunBlack, "高档隔笔不日出收黑", shape.triangledown, location.abovebar, color.new(#dc2626, 0), size=size.tiny, text="收黑")
+
+// ==================== 4. 动态目标线、扣抵标示与 AMD / ANT 专属三书战区 ====================
+var line[]  dynLines  = array.new_line()
+var label[] dynLabels = array.new_label()
+var box[]   dynBoxes  = array.new_box()
+
+f_addHLine(float price, string txt, color col, string st) =>
+    lStyle = st == "solid" ? line.style_solid : st == "dotted" ? line.style_dotted : line.style_dashed
+    ln = line.new(x1=math.max(0, bar_index - 35), y1=price, x2=bar_index + 12, y2=price, color=col, style=lStyle, width=1)
+    lb = label.new(x=bar_index + 12, y=price, text=txt + " (" + str.tostring(price, "#.##") + ")", style=label.style_label_left, color=color.new(col, 82), textcolor=col, size=size.small)
+    array.push(dynLines, ln)
+    array.push(dynLabels, lb)
+
+f_addZone(int lookback, float zBot, float zTop, string txt, color borderCol, color fillCol) =>
+    bx = box.new(left=math.max(0, bar_index - lookback), top=zTop, right=bar_index + 10, bottom=zBot, border_color=borderCol, border_width=1, border_style=line.style_dashed, bgcolor=fillCol, text=txt, text_size=size.small, text_color=borderCol, text_halign=text.align_right, text_valign=text.align_center)
+    array.push(dynBoxes, bx)
+
+l0_80 = ta.lowest(low, 80)
+
+if barstate.islast
+    while array.size(dynLines) > 0
+        line.delete(array.pop(dynLines))
+    while array.size(dynLabels) > 0
+        label.delete(array.pop(dynLabels))
+    while array.size(dynBoxes) > 0
+        box.delete(array.pop(dynBoxes))
+
+    // 扣抵位置三角形标注
+    if showDeduct and bar_index >= 20
+        lb21 = label.new(x=bar_index - 20, y=low[20], text="▲21扣\n" + str.tostring(close[20], "#.#"), style=label.style_label_up, color=color.new(#ea580c, 80), textcolor=#ea580c, size=size.tiny)
+        array.push(dynLabels, lb21)
+    if showDeduct and bar_index >= 64
+        lb65 = label.new(x=bar_index - 64, y=low[64], text="▲65扣\n" + str.tostring(close[64], "#.#"), style=label.style_label_up, color=color.new(#7e22ce, 80), textcolor=#7e22ce, size=size.tiny)
+        array.push(dynLabels, lb65)
+
+    tkr = str.upper(syminfo.ticker)
+    isAMD = showCustomSym and (tkr == "AMD")
+    isANT = showCustomSym and (tkr == "ANT")
+
+    if isAMD
+        // AMD 专属三书诊断箱体与多空战区
+        f_addZone(45, 466.07, 492.77, "AMD 前箱底转压力带 + 0.382反弹压 + 21MA ($466.1-$492.8)", color.new(#dc2626, 10), color.new(#dc2626, 88))
+        f_addZone(30, 417.15, 431.59, "AMD 三段法则二次低吸黄金区 0.5-0.618 ($417.2-$431.6)", color.new(#059669, 10), color.new(#059669, 86))
+        f_addHLine(548.46, "中期N型/0.618大目标区", #0d9488, "dashed")
+        f_addHLine(441.25, "短线10MA分水岭", #2563eb, "dotted")
+        f_addHLine(434.68, "12/01攻击棒线起涨防守", #d97706, "solid")
+        f_addHLine(398.59, "缺口止损警戒线", #dc2626, "dashed")
+        f_addHLine(370.40, "11/25波段大箱铁底 D点", #991b1b, "solid")
+    else if isANT
+        // ANT (Anthropic) 专属三书诊断箱体与多空战区
+        f_addZone(50, 143.27, 147.15, "ANT 第二共振目标：上市大箱1倍堆箱/12-21入指目标 ($143.3-$147.2)", color.new(#7c3aed, 10), color.new(#7c3aed, 86))
+        f_addZone(40, 136.82, 140.03, "ANT 第一共振目标：60m堆箱+N型+3.236x ($136.8-$140.0)", color.new(#0d9488, 10), color.new(#0d9488, 86))
+        f_addZone(55, 111.52, 115.10, "ANT 前上市大箱顶转换强支撑带 / 12-15解禁接货黄金区 ($111.5-$115.1)", color.new(#059669, 5), color.new(#059669, 84))
+        f_addHLine(124.17, "前60m箱顶移动停利 C点", #059669, "dashed")
+        f_addHLine(120.71, "12/04突破攻击棒线低点", #d97706, "dotted")
+        f_addHLine(107.48, "0.382黄金分割极限止损参考", #dc2626, "dashed")
+    else if showProjLines
+        // 任意其他股票通用堆箱 / N型测幅与 C/D 防守投射
+        boxH   = bTop - bBot
+        stack1 = bTop + boxH
+        nTgt   = bTop + bBot - l0_80
+        f_addHLine(stack1, "1倍攻击堆箱目标", #0d9488, "dashed")
+        f_addHLine(nTgt, "N型测幅目标(H+L-L0)", #2563eb, "dotted")
+        if not na(prevBoxTop)
+            f_addHLine(prevBoxTop, "前箱顶移动防守 C点", #d97706, "dashed")
+        if not na(lastUpBot)
+            f_addHLine(lastUpBot, "最后上升箱底 D点", #dc2626, "solid")
+
+// ==================== 5. 右上角三书实时诊断仪表盘 ====================
+var table dash = table.new(position.top_right, 2, 7, border_width=1, border_color=color.new(#334155, 40))
+if barstate.islast and showDash
+    maState = not na(ma65) ? (close > ma21 and ma21 > ma65 ? "标准多头助涨" : close < ma21 and ma21 < ma65 ? "标准空头反压" : close > ma65 ? "中期偏多(65MA上)" : "均线整理/转折") : (not na(ma10) and close > ma10 ? "次新短多(>10MA)" : "次新整理")
+    ded21   = bar_index >= 20 ? (close > close[20] ? "顺风 (>" + str.tostring(close[20], "#.#") + ")" : "逆风 (<" + str.tostring(close[20], "#.#") + ")") : "样本不足"
+    boxH    = bTop - bBot
+    posPct  = boxH > 0 ? (close - bBot) / boxH * 100.0 : 50.0
+    hatzSt  = close <= hatzSH ? "破SH·偏空警戒" : close >= hatzBL ? "站上BL·多头惯性" : "10%通道内震荡"
+
+    hdrBg = color.new(#0f2136, 10)
+    rowBg = color.new(#0f172a, 18)
+    table.cell(dash, 0, 0, "📐 三书量价×箱体看板", text_color=color.white, bgcolor=hdrBg, text_size=size.small, text_halign=text.align_left)
+    table.cell(dash, 1, 0, syminfo.ticker + " (" + timeframe.period + ")", text_color=#2dd4bf, bgcolor=hdrBg, text_size=size.small, text_halign=text.align_right)
+
+    table.cell(dash, 0, 1, "均线架构", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 1, maState, text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+    table.cell(dash, 0, 2, "21MA次日扣抵", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 2, ded21, text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+    table.cell(dash, 0, 3, "单日八级量比", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 3, str.tostring(volRatio, "#.##") + "x " + volLevel, text_color=#fbbf24, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+    table.cell(dash, 0, 4, "当前识别箱体", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 4, str.tostring(bBot, "#.##") + " – " + str.tostring(bTop, "#.##") + " (" + str.tostring(posPct, "#") + "%)", text_color=#2dd4bf, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+    table.cell(dash, 0, 5, "1倍攻击堆箱目标", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 5, str.tostring(bTop + boxH, "#.##"), text_color=#34d399, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)
+
+    table.cell(dash, 0, 6, "哈兹10%状态", text_color=#94a3b8, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_left)
+    table.cell(dash, 1, 6, hatzSt, text_color=color.white, bgcolor=rowBg, text_size=size.tiny, text_halign=text.align_right)

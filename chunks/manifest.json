@@ -1,0 +1,182 @@
+[
+  {
+    "id": "01",
+    "start_page": 1,
+    "end_page": 16,
+    "pages": 16,
+    "chapter": "序言与导读",
+    "section_desc": "封面、书名、版权、作者序、目录、导读（上）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_01_p1-16.pdf"
+  },
+  {
+    "id": "02",
+    "start_page": 17,
+    "end_page": 29,
+    "pages": 13,
+    "chapter": "序言与导读",
+    "section_desc": "导读（下）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_02_p17-29.pdf"
+  },
+  {
+    "id": "03",
+    "start_page": 30,
+    "end_page": 43,
+    "pages": 14,
+    "chapter": "第一章 基础",
+    "section_desc": "测量的概念、价格的相对位置",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_03_p30-43.pdf"
+  },
+  {
+    "id": "04",
+    "start_page": 44,
+    "end_page": 54,
+    "pages": 11,
+    "chapter": "第一章 基础",
+    "section_desc": "均线的助涨助跌（上）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_04_p44-54.pdf"
+  },
+  {
+    "id": "05",
+    "start_page": 55,
+    "end_page": 64,
+    "pages": 10,
+    "chapter": "第一章 基础",
+    "section_desc": "均线的助涨助跌（下）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_05_p55-64.pdf"
+  },
+  {
+    "id": "06",
+    "start_page": 65,
+    "end_page": 80,
+    "pages": 16,
+    "chapter": "第一章 基础",
+    "section_desc": "量能解析与定义（上）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_06_p65-80.pdf"
+  },
+  {
+    "id": "07",
+    "start_page": 81,
+    "end_page": 95,
+    "pages": 15,
+    "chapter": "第一章 基础",
+    "section_desc": "量能解析与定义（下）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_07_p81-95.pdf"
+  },
+  {
+    "id": "08",
+    "start_page": 96,
+    "end_page": 105,
+    "pages": 10,
+    "chapter": "第二章 量价结构解析",
+    "section_desc": "三日量价形态（上）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_08_p96-105.pdf"
+  },
+  {
+    "id": "09",
+    "start_page": 106,
+    "end_page": 115,
+    "pages": 10,
+    "chapter": "第二章 量价结构解析",
+    "section_desc": "三日量价形态（下）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_09_p106-115.pdf"
+  },
+  {
+    "id": "10",
+    "start_page": 116,
+    "end_page": 132,
+    "pages": 17,
+    "chapter": "第二章 量价结构解析",
+    "section_desc": "量能与波浪走势（上）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_10_p116-132.pdf"
+  },
+  {
+    "id": "11",
+    "start_page": 133,
+    "end_page": 149,
+    "pages": 17,
+    "chapter": "第二章 量价结构解析",
+    "section_desc": "量能与波浪走势（下）",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_11_p133-149.pdf"
+  },
+  {
+    "id": "12",
+    "start_page": 150,
+    "end_page": 166,
+    "pages": 17,
+    "chapter": "第三章 主力出货量价解析",
+    "section_desc": "主力出货导言、第一次短线出货点、第二次短线出货点",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_12_p150-166.pdf"
+  },
+  {
+    "id": "13",
+    "start_page": 167,
+    "end_page": 183,
+    "pages": 17,
+    "chapter": "第三章 主力出货量价解析",
+    "section_desc": "插线出货点、短线强拉出货、尖头反转出货",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_13_p167-183.pdf"
+  },
+  {
+    "id": "14",
+    "start_page": 184,
+    "end_page": 192,
+    "pages": 9,
+    "chapter": "第三章 主力出货量价解析",
+    "section_desc": "平均成本出货、插线诱多出货",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_14_p184-192.pdf"
+  },
+  {
+    "id": "15",
+    "start_page": 193,
+    "end_page": 203,
+    "pages": 11,
+    "chapter": "第三章 主力出货量价解析",
+    "section_desc": "其他出货实例说明",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_15_p193-203.pdf"
+  },
+  {
+    "id": "16",
+    "start_page": 204,
+    "end_page": 217,
+    "pages": 14,
+    "chapter": "第四章 主力洗盘量价解析",
+    "section_desc": "主力洗盘导言、短期底部进货、主控盘第一次/第二次短线洗盘点",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_16_p204-217.pdf"
+  },
+  {
+    "id": "17",
+    "start_page": 218,
+    "end_page": 233,
+    "pages": 16,
+    "chapter": "第四章 主力洗盘量价解析",
+    "section_desc": "行进间换手洗盘、低档洗盘、控盘低点防守洗盘",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_17_p218-233.pdf"
+  },
+  {
+    "id": "18",
+    "start_page": 234,
+    "end_page": 248,
+    "pages": 15,
+    "chapter": "第四章 主力洗盘量价解析",
+    "section_desc": "关后短线洗盘、关后波段洗盘",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_18_p234-248.pdf"
+  },
+  {
+    "id": "19",
+    "start_page": 249,
+    "end_page": 260,
+    "pages": 12,
+    "chapter": "第四章 主力洗盘量价解析",
+    "section_desc": "关后等低点洗盘、关前洗盘",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_19_p249-260.pdf"
+  },
+  {
+    "id": "20",
+    "start_page": 261,
+    "end_page": 269,
+    "pages": 9,
+    "chapter": "第四章 主力洗盘量价解析与结语",
+    "section_desc": "关前等高点洗盘、结语",
+    "pdf_path": "D:\\MyConfiguration\\wei22.li\\.gemini\\antigravity\\scratch\\volume-price-kb\\chunks\\chunk_20_p261-269.pdf"
+  }
+]

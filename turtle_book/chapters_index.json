@@ -1,0 +1,300 @@
+[
+  {
+    "idx": 1,
+    "file": "ch_01.txt",
+    "href": "titlepage.xhtml",
+    "title": "titlepage.xhtml",
+    "subtitles": [],
+    "chars": 5
+  },
+  {
+    "idx": 2,
+    "file": "ch_02.txt",
+    "href": "text/part0000.html",
+    "title": "扉页",
+    "subtitles": [],
+    "chars": 43
+  },
+  {
+    "idx": 3,
+    "file": "ch_03.txt",
+    "href": "text/part0001_split_000.html",
+    "title": "part0001_split_000.html",
+    "subtitles": [],
+    "chars": 1416
+  },
+  {
+    "idx": 4,
+    "file": "ch_04.txt",
+    "href": "text/part0001_split_001.html",
+    "title": "版权页",
+    "subtitles": [],
+    "chars": 126
+  },
+  {
+    "idx": 5,
+    "file": "ch_05.txt",
+    "href": "text/part0002.html",
+    "title": "目录",
+    "subtitles": [],
+    "chars": 874
+  },
+  {
+    "idx": 6,
+    "file": "ch_06.txt",
+    "href": "text/part0003.html",
+    "title": "part0003.html",
+    "subtitles": [],
+    "chars": 67
+  },
+  {
+    "idx": 7,
+    "file": "ch_07.txt",
+    "href": "text/part0004.html",
+    "title": "序",
+    "subtitles": [],
+    "chars": 3688
+  },
+  {
+    "idx": 8,
+    "file": "ch_08.txt",
+    "href": "text/part0005.html",
+    "title": "前言",
+    "subtitles": [],
+    "chars": 663
+  },
+  {
+    "idx": 9,
+    "file": "ch_09.txt",
+    "href": "text/part0006.html",
+    "title": "引言 幸运的一天",
+    "subtitles": [],
+    "chars": 5020
+  },
+  {
+    "idx": 10,
+    "file": "ch_10.txt",
+    "href": "text/part0007.html",
+    "title": "第一章 玩风险游戏的交易者",
+    "subtitles": [
+      "流动性风险和价格风险",
+      "对冲者、投机者和帽客",
+      "交易厅内的恐慌"
+    ],
+    "chars": 6054
+  },
+  {
+    "idx": 11,
+    "file": "ch_11.txt",
+    "href": "text/part0008.html",
+    "title": "第二章 揭秘海龟思维",
+    "subtitles": [
+      "情绪陷阱",
+      "海龟交易策略",
+      "市场状态"
+    ],
+    "chars": 7236
+  },
+  {
+    "idx": 12,
+    "file": "ch_12.txt",
+    "href": "text/part0009.html",
+    "title": "第三章 海龟培训课程",
+    "subtitles": [
+      "破产风险",
+      "资金管理",
+      "海龟的优势",
+      "趋势跟踪策略",
+      "第一次实战",
+      "第一张成绩单"
+    ],
+    "chars": 8929
+  },
+  {
+    "idx": 13,
+    "file": "ch_13.txt",
+    "href": "text/part0010.html",
+    "title": "第四章 像海龟一样思考",
+    "subtitles": [
+      "避免结果偏好",
+      "避免近期偏好",
+      "避免预测未来",
+      "从概率角度考虑问题",
+      "对自己的交易结果负责"
+    ],
+    "chars": 8229
+  },
+  {
+    "idx": 14,
+    "file": "ch_14.txt",
+    "href": "text/part0011.html",
+    "title": "第五章 发现系统优势",
+    "subtitles": [
+      "系统优势的三大要素",
+      "优势比率",
+      "趋势组合过滤器",
+      "退出策略的优势"
+    ],
+    "chars": 4291
+  },
+  {
+    "idx": 15,
+    "file": "ch_15.txt",
+    "href": "text/part0012.html",
+    "title": "第六章 寻找交易时机",
+    "subtitles": [
+      "支撑和阻力",
+      "支撑位与阻力位的突破",
+      "价格不稳定点"
+    ],
+    "chars": 4786
+  },
+  {
+    "idx": 16,
+    "file": "ch_16.txt",
+    "href": "text/part0013.html",
+    "title": "第七章 如何衡量风险",
+    "subtitles": [
+      "四大风险",
+      "风险的量化",
+      "回报的量化",
+      "衡量风险与回报的综合指标",
+      "模仿效应与系统死亡风险"
+    ],
+    "chars": 9206
+  },
+  {
+    "idx": 17,
+    "file": "ch_17.txt",
+    "href": "text/part0014.html",
+    "title": "第八章 风险与资金管理",
+    "subtitles": [
+      "简单行事，抓住核心",
+      "生存第一法则",
+      "头寸单位规模限制法则",
+      "风险衡量法则"
+    ],
+    "chars": 5932
+  },
+  {
+    "idx": 18,
+    "file": "ch_18.txt",
+    "href": "text/part0015.html",
+    "title": "第九章 海龟式积木",
+    "subtitles": [
+      "常用的趋势跟踪积木",
+      "一个忠告"
+    ],
+    "chars": 2741
+  },
+  {
+    "idx": 19,
+    "file": "ch_19.txt",
+    "href": "text/part0016.html",
+    "title": "第十章 海龟式交易系统",
+    "subtitles": [
+      "历史测试",
+      "测试参数",
+      "六个系统",
+      "测试结果",
+      "要不要加入止损点？",
+      "测试结果发生了变化"
+    ],
+    "chars": 8171
+  },
+  {
+    "idx": 20,
+    "file": "ch_20.txt",
+    "href": "text/part0017.html",
+    "title": "第十一章 历史测试的谎言",
+    "subtitles": [
+      "交易者效应",
+      "随机效应",
+      "最优化矛盾",
+      "过度拟合或曲线拟合"
+    ],
+    "chars": 12438
+  },
+  {
+    "idx": 21,
+    "file": "ch_21.txt",
+    "href": "text/part0018.html",
+    "title": "第十二章 历史测试的统计学基础",
+    "subtitles": [
+      "测试样本的有效性",
+      "衡量指标的稳健性",
+      "回归年度回报率",
+      "稳健风险回报比率",
+      "稳健夏普比率",
+      "样本的代表性",
+      "样本规模",
+      "从虚拟测试到实战交易",
+      "蒙特卡洛检验"
+    ],
+    "chars": 13616
+  },
+  {
+    "idx": 22,
+    "file": "ch_22.txt",
+    "href": "text/part0019.html",
+    "title": "第十三章 防卫系统",
+    "subtitles": [
+      "不可预知的未来",
+      "稳健交易策略的两大特征",
+      "加强系统的稳健性",
+      "选择多个不同的市场",
+      "使用多个不同的系统"
+    ],
+    "chars": 7033
+  },
+  {
+    "idx": 23,
+    "file": "ch_23.txt",
+    "href": "text/part0020.html",
+    "title": "第十四章 掌控自己的心魔",
+    "subtitles": [
+      "克服自负心理",
+      "谦虚为上",
+      "坚定不移"
+    ],
+    "chars": 5050
+  },
+  {
+    "idx": 24,
+    "file": "ch_24.txt",
+    "href": "text/part0021.html",
+    "title": "尾声 万事俱备",
+    "subtitles": [
+      "做自己，走自己的路",
+      "远离梦想的人生轨道",
+      "接受失败，从中学习",
+      "面对现实，果断改变",
+      "金钱不是一切"
+    ],
+    "chars": 4777
+  },
+  {
+    "idx": 25,
+    "file": "ch_25.txt",
+    "href": "text/part0022.html",
+    "title": "附 原版海龟交易法则",
+    "subtitles": [
+      "完整的交易系统",
+      "市场：海龟们的选择",
+      "头寸规模",
+      "入市策略",
+      "止损",
+      "退出",
+      "结束语"
+    ],
+    "chars": 15180
+  },
+  {
+    "idx": 26,
+    "file": "ch_26.txt",
+    "href": "text/part0023.html",
+    "title": "致谢",
+    "subtitles": [],
+    "chars": 1473
+  }
+]
